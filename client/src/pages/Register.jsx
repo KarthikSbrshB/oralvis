@@ -10,20 +10,24 @@ export default function Register() {
   const [role, setRole] = useState('patient')
   const [age, setAge] = useState('')
   const [gender, setGender] = useState('Male')
+  const [phone, setPhone] = useState('')
   const [error, setError] = useState('')
   const [focusInput, setFocusInput] = useState('')
   const navigate = useNavigate()
 
+  const BACKEND_URL = import.meta.env.VITE_API_URL
+
   const handleSubmit = async e => {
     e.preventDefault()
     try {
-      const res = await axios.post('http://localhost:8000/auth/register', {
+      const res = await axios.post(`${BACKEND_URL}/auth/register`, {
         name,
         email,
         password,
         role,
         age,
-        gender
+        gender,
+        phone
       })
       if (res.status === 201) navigate('/')
     } catch (err) {
@@ -86,6 +90,16 @@ export default function Register() {
             <option value="Female">Female</option>
             <option value="Other">Other</option>
           </select>
+          <input
+            type="text"
+            placeholder="Phone"
+            value={phone}
+            onChange={e => setPhone(e.target.value)}
+            onFocus={() => setFocusInput('phone')}
+            onBlur={() => setFocusInput('')}
+            className={focusInput === 'phone' ? 'input-focus' : ''}
+            required
+          />
           <select
             value={role}
             onChange={e => setRole(e.target.value)}

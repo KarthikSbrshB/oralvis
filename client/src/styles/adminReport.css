@@ -94,6 +94,19 @@
   width: 100%;
 }
 
+.admin-notes-box {
+  width: 100%;               
+  min-height: 100px;
+  padding: 12px;            
+  border-radius: 8px;        
+  border: 1px solid #ccc;
+  background: #f9f9f9;      
+  line-height: 1.6;
+  font-size: 14px;
+  resize: vertical;        
+  box-sizing: border-box;
+}
+
 .generate-btn {
   padding: 12px 20px;
   background: linear-gradient(135deg, #0071e3, #00c6ff);

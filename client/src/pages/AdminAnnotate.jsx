@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Canvas, FabricImage, Rect, Circle, PencilBrush } from "fabric";
+import { Canvas, Image as FabricImage, Rect, Circle, PencilBrush } from "fabric";
 import "../styles/adminAnnotate.css";
 
 export default function AdminAnnotate() {
@@ -22,16 +22,19 @@ export default function AdminAnnotate() {
     { value: "deeppink", label: "Crowns" },
   ];
 
+  // Fetch submission
   useEffect(() => {
     axios.get(`http://localhost:8000/api/submissions/${id}`, { withCredentials: true })
       .then(res => setSubmission(res.data.submission))
       .catch(() => alert("Failed to load submission"));
   }, [id]);
 
+  // Initialize canvas per image
   useEffect(() => {
     if (!submission || !submission.originalImageUrl?.length) return;
 
     (async () => {
+      // Dispose old canvas if exists
       if (fabricRef.current) {
         try { fabricRef.current.dispose(); } catch {}
         fabricRef.current = null;
@@ -39,6 +42,7 @@ export default function AdminAnnotate() {
 
       const c = new Canvas("annot-canvas", { preserveObjectStacking: true });
       fabricRef.current = c;
+
       const DESIRED_W = 900;
       const DESIRED_H = 700;
       c.setDimensions({ width: DESIRED_W, height: DESIRED_H });
@@ -47,7 +51,7 @@ export default function AdminAnnotate() {
       if (savedJson) {
         c.loadFromJSON(savedJson, () => c.requestRenderAll());
       } else {
-        const url = `http://localhost:8000${submission.originalImageUrl[index]}`;
+        const url = submission.originalImageUrl[index];
         try {
           const img = await FabricImage.fromURL(url, { crossOrigin: "anonymous" });
           const scale = Math.min(DESIRED_W / img.width, DESIRED_H / img.height, 1);
@@ -55,10 +59,13 @@ export default function AdminAnnotate() {
           c.add(img);
           c.sendToBack(img);
           c.requestRenderAll();
-        } catch {}
+        } catch (err) {
+          console.error("Failed to load image:", err);
+        }
       }
 
-      window.addEventListener("keydown", e => {
+      // Delete selected object on Delete/Backspace
+      const handleKeyDown = e => {
         if (e.key === "Delete" || e.key === "Backspace") {
           const active = c.getActiveObject();
           if (active) {
@@ -67,16 +74,18 @@ export default function AdminAnnotate() {
             c.requestRenderAll();
           }
         }
-      });
-    })();
+      };
+      window.addEventListener("keydown", handleKeyDown);
 
-    return () => {
-      if (fabricRef.current) {
-        try { fabricRef.current.dispose(); } catch {}
-        fabricRef.current = null;
-      }
-      window.removeEventListener("keydown", () => {});
-    };
+      // Cleanup
+      return () => {
+        window.removeEventListener("keydown", handleKeyDown);
+        if (fabricRef.current) {
+          try { fabricRef.current.dispose(); } catch {}
+          fabricRef.current = null;
+        }
+      };
+    })();
   }, [submission, index]);
 
   const addRect = () => {
@@ -126,15 +135,24 @@ export default function AdminAnnotate() {
     c.requestRenderAll();
     const json = c.toJSON();
     const png = c.toDataURL({ format: "png" });
-    const annotatedImages = [...(submission.annotatedImages || Array(submission.originalImageUrl.length).fill(null))];
+
+    const annotatedImages = [...(submission.annotatedImageUrl || Array(submission.originalImageUrl.length).fill(null))];
     const annotationJson = [...(submission.annotationJson || Array(submission.originalImageUrl.length).fill(null))];
+
     annotatedImages[index] = png;
     annotationJson[index] = json;
+
     try {
-      await axios.post(`http://localhost:8000/api/annotations/${id}/annotate`, { annotationJson, annotatedImages }, { withCredentials: true });
-      setSubmission(prev => ({ ...prev, annotationJson, annotatedImages }));
+      await axios.post(
+        `http://localhost:8000/api/annotations/${id}/annotate`,
+        { annotationJson, annotatedImages },
+        { withCredentials: true }
+      );
+
+      setSubmission(prev => ({ ...prev, annotationJson, annotatedImageUrl: annotatedImages }));
       alert(`Saved annotation for image ${index + 1}`);
-    } catch {
+    } catch (err) {
+      console.error(err);
       alert("Save failed");
     }
   };

@@ -9,7 +9,7 @@ function AdminDashboard() {
   const [sortOrder, setSortOrder] = useState("desc");
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const API_BASE = "http://localhost:8000";
+  const API_BASE = "http://localhost:8000"; // Only for API requests
 
   useEffect(() => {
     fetchSubmissions();
@@ -66,7 +66,7 @@ function AdminDashboard() {
               <p className="submission-date">{new Date(sub.createdAt).toLocaleString()}</p>
             </div>
             <div className="submission-right">
-              {sub.originalImageUrl[0] && <img src={`${API_BASE}${sub.originalImageUrl[0]}`} alt="thumb" />}
+              {sub.originalImageUrl[0] && <img src={sub.originalImageUrl[0]} alt="thumb" />}
             </div>
           </div>
         ))}
@@ -92,7 +92,7 @@ function AdminDashboard() {
               <h4>Original Images</h4>
               <div className="images-grid">
                 {selectedSub.originalImageUrl.map((img, i) => (
-                  <img key={i} src={`${API_BASE}${img}`} alt="original" />
+                  <img key={i} src={img} alt="original" />
                 ))}
               </div>
             </div>
@@ -102,14 +102,14 @@ function AdminDashboard() {
                 <h4>Annotated Images</h4>
                 <div className="images-grid">
                   {selectedSub.annotatedImageUrl.map((img, i) => (
-                    <img key={i} src={`${API_BASE}${img}`} alt="annotated" />
+                    <img key={i} src={img} alt="annotated" />
                   ))}
                 </div>
               </div>
             )}
 
             {selectedSub.reportUrl && (
-              <a href={`${API_BASE}/api/reports/${selectedSub._id}/download`} target="_blank" rel="noreferrer" className="download-link">
+              <a href={selectedSub.reportUrl} target="_blank" rel="noreferrer" className="download-link">
                 Download Report
               </a>
             )}
