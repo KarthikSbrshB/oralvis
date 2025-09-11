@@ -1,30 +1,32 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
-import '../styles/Login.css';
+import { useState } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import axios from "axios"
+import "../styles/Login.css"
+
+const API_BASE = import.meta.env.VITE_API_URL
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [focusInput, setFocusInput] = useState('');
-  const navigate = useNavigate();
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [error, setError] = useState("")
+  const [focusInput, setFocusInput] = useState("")
+  const navigate = useNavigate()
 
   const handleSubmit = async e => {
-    e.preventDefault();
+    e.preventDefault()
     try {
       const res = await axios.post(
-        'http://localhost:8000/auth/login',
+        `${API_BASE}/auth/login`,
         { email, password },
         { withCredentials: true }
-      );
-      const { role } = res.data.user;
-      if (role === 'patient') navigate('/patient/dashboard');
-      else if (role === 'admin') navigate('/admin/dashboard');
+      )
+      const { role } = res.data.user
+      if (role === "patient") navigate("/patient/dashboard")
+      else if (role === "admin") navigate("/admin/dashboard")
     } catch {
-      setError('Invalid credentials');
+      setError("Invalid credentials")
     }
-  };
+  }
 
   return (
     <div className="login-container">
@@ -37,9 +39,9 @@ export default function Login() {
             placeholder="Email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            onFocus={() => setFocusInput('email')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'email' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("email")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "email" ? "input-focus" : ""}
             required
           />
           <input
@@ -47,9 +49,9 @@ export default function Login() {
             placeholder="Password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            onFocus={() => setFocusInput('password')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'password' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("password")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "password" ? "input-focus" : ""}
             required
           />
           <button type="submit" className="login-button">Login</button>
@@ -59,5 +61,5 @@ export default function Login() {
         </p>
       </div>
     </div>
-  );
+  )
 }

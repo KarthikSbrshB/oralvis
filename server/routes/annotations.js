@@ -11,6 +11,7 @@ const s3 = new aws.S3({
   region: process.env.AWS_REGION,
 })
 
+// Upload a single annotation image
 router.post("/:id/upload", authMiddleware, requireRole("admin"), async (req, res) => {
   const { dataUrl, index } = req.body;
   if (!dataUrl) return res.status(400).json({ message: "No dataUrl provided" });
@@ -19,7 +20,6 @@ router.post("/:id/upload", authMiddleware, requireRole("admin"), async (req, res
   const key = `annotations/${Date.now()}-${index}.png`;
 
   try {
-    // No ACL, matches normal image upload
     const result = await s3.upload({
       Bucket: process.env.AWS_BUCKET_NAME,
       Key: key,
@@ -27,6 +27,7 @@ router.post("/:id/upload", authMiddleware, requireRole("admin"), async (req, res
       ContentType: "image/png",
     }).promise();
 
+    // Return full S3 URL
     res.json({ url: result.Location });
   } catch (err) {
     console.error(err);
@@ -34,6 +35,7 @@ router.post("/:id/upload", authMiddleware, requireRole("admin"), async (req, res
   }
 });
 
+// Annotate multiple images + JSON
 router.post('/:id/annotate', authMiddleware, requireRole('admin'), async (req, res) => {
   try {
     const { annotationJson = [], annotatedImages = [] } = req.body;
@@ -50,7 +52,6 @@ router.post('/:id/annotate', authMiddleware, requireRole('admin'), async (req, r
 
     for (let i = 0; i < total; i++) {
       if (annotatedImages[i]) {
-        // Upload to S3
         const dataUrl = annotatedImages[i];
         const buffer = Buffer.from(dataUrl.split(',')[1], 'base64');
         const key = `annotations/${Date.now()}-${i}.png`;
@@ -62,7 +63,7 @@ router.post('/:id/annotate', authMiddleware, requireRole('admin'), async (req, r
           ContentType: 'image/png',
         }).promise();
 
-        existingAnnotated[i] = result.Location;
+        existingAnnotated[i] = result.Location; // full S3 URL
       }
 
       if (annotationJson[i]) existingJson[i] = annotationJson[i];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../utils/api";
 import "../styles/adminDashboard.css";
 
 function AdminDashboard() {
@@ -9,7 +9,6 @@ function AdminDashboard() {
   const [sortOrder, setSortOrder] = useState("desc");
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const API_BASE = "http://localhost:8000"; // Only for API requests
 
   useEffect(() => {
     fetchSubmissions();
@@ -17,7 +16,7 @@ function AdminDashboard() {
 
   const fetchSubmissions = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/api/submissions/all`, { withCredentials: true });
+      const res = await api.get("/api/submissions/all");
       setSubmissions(res.data.submissions);
     } catch {
       navigate("/");
@@ -28,7 +27,7 @@ function AdminDashboard() {
 
   const handleLogout = async () => {
     try {
-      await axios.post(`${API_BASE}/auth/logout`, {}, { withCredentials: true });
+      await api.post("/auth/logout");
       navigate("/");
     } catch (err) {
       console.error(err);

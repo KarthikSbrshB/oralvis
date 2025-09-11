@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Canvas, Image as FabricImage, Rect, Circle, PencilBrush } from "fabric";
+import { Canvas, FabricImage, Rect, Circle, PencilBrush } from "fabric";
 import "../styles/adminAnnotate.css";
 
 export default function AdminAnnotate() {
@@ -34,7 +34,7 @@ export default function AdminAnnotate() {
     if (!submission || !submission.originalImageUrl?.length) return;
 
     (async () => {
-      // Dispose old canvas if exists
+      // Dispose old canvas
       if (fabricRef.current) {
         try { fabricRef.current.dispose(); } catch {}
         fabricRef.current = null;
@@ -47,24 +47,34 @@ export default function AdminAnnotate() {
       const DESIRED_H = 700;
       c.setDimensions({ width: DESIRED_W, height: DESIRED_H });
 
-      const savedJson = submission.annotationJson?.[index];
-      if (savedJson) {
-        c.loadFromJSON(savedJson, () => c.requestRenderAll());
-      } else {
-        const url = submission.originalImageUrl[index];
-        try {
-          const img = await FabricImage.fromURL(url, { crossOrigin: "anonymous" });
-          const scale = Math.min(DESIRED_W / img.width, DESIRED_H / img.height, 1);
-          img.set({ left: 0, top: 0, scaleX: scale, scaleY: scale, selectable: false, evented: false });
-          c.add(img);
-          c.sendToBack(img);
-          c.requestRenderAll();
-        } catch (err) {
-          console.error("Failed to load image:", err);
-        }
+      // Load original image first
+      const originalUrl = submission.originalImageUrl[index];
+      let bgImg;
+      try {
+        bgImg = await FabricImage.fromURL(originalUrl, { crossOrigin: "anonymous" });
+        const scale = Math.min(DESIRED_W / bgImg.width, DESIRED_H / bgImg.height, 1);
+        bgImg.set({ left: 0, top: 0, scaleX: scale, scaleY: scale, selectable: false, evented: false });
+        c.add(bgImg);
+        c.sendToBack(bgImg);
+      } catch (err) {
+        console.error("Failed to load original image:", err);
       }
 
-      // Delete selected object on Delete/Backspace
+      // Overlay annotation JSON if exists
+      const savedJson = submission.annotationJson?.[index];
+      if (savedJson) {
+        // Temporarily remove background before loading JSON to prevent it from being overwritten
+        c.remove(bgImg);
+        c.loadFromJSON(savedJson, () => {
+          // Add background back to bottom
+          if (bgImg) c.add(bgImg).sendToBack();
+          c.requestRenderAll();
+        });
+      } else {
+        c.requestRenderAll();
+      }
+
+      // Delete objects with Delete/Backspace
       const handleKeyDown = e => {
         if (e.key === "Delete" || e.key === "Backspace") {
           const active = c.getActiveObject();
@@ -77,7 +87,6 @@ export default function AdminAnnotate() {
       };
       window.addEventListener("keydown", handleKeyDown);
 
-      // Cleanup
       return () => {
         window.removeEventListener("keydown", handleKeyDown);
         if (fabricRef.current) {

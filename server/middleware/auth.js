@@ -3,6 +3,7 @@ const User = require('../models/User');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'secret';
 const COOKIE_NAME = process.env.COOKIE_NAME || 'token';
+const isProd = process.env.NODE_ENV === 'production';
 
 async function authMiddleware(req, res, next) {
   try {
@@ -29,4 +30,14 @@ function requireRole(role) {
   };
 }
 
-module.exports = { authMiddleware, requireRole };
+function setAuthCookie(res, token) {
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'None' : 'Lax',
+    domain: isProd ? process.env.COOKIE_DOMAIN : undefined,
+    maxAge: 24 * 60 * 60 * 1000,
+  });
+}
+
+module.exports = { authMiddleware, requireRole, setAuthCookie };

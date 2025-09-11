@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../utils/api";
 import "../styles/patientDashboard.css";
 
 export default function PatientDashboard() {
@@ -16,7 +16,7 @@ export default function PatientDashboard() {
 
   const fetchSubmissions = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/api/submissions", { withCredentials: true });
+      const res = await api.get("/api/submissions");
       setSubmissions(res.data.submissions);
     } catch (err) {
       console.error(err);
@@ -29,8 +29,7 @@ export default function PatientDashboard() {
     formData.append("notes", notes);
 
     try {
-      await axios.post("http://localhost:8000/api/submissions", formData, {
-        withCredentials: true,
+      await api.post("/api/submissions", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setShowNewModal(false);
@@ -45,7 +44,7 @@ export default function PatientDashboard() {
 
   const handleLogout = async () => {
     try {
-      await axios.post("http://localhost:8000/auth/logout", {}, { withCredentials: true });
+      await api.post("/auth/logout");
       window.location.href = "/";
     } catch (err) {
       console.error(err);
@@ -53,9 +52,11 @@ export default function PatientDashboard() {
   };
 
   const sortedSubs = [...submissions].sort((a, b) =>
-    dateSort === "newest" ? new Date(b.createdAt) - new Date(a.createdAt) : new Date(a.createdAt) - new Date(b.createdAt)
+    dateSort === "newest"
+      ? new Date(b.createdAt) - new Date(a.createdAt)
+      : new Date(a.createdAt) - new Date(b.createdAt)
   );
-
+  
   return (
     <div className="dashboard-wrapper">
       <div className="top-bar">

@@ -1,37 +1,33 @@
-import { useState } from 'react'
-import axios from 'axios'
-import { useNavigate, Link } from 'react-router-dom'
-import '../styles/Register.css'
+import { useState } from "react"
+import axios from "axios"
+import { useNavigate, Link } from "react-router-dom"
+import "../styles/Register.css"
+
+const API_BASE = import.meta.env.VITE_API_URL
 
 export default function Register() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [role, setRole] = useState('patient')
-  const [age, setAge] = useState('')
-  const [gender, setGender] = useState('Male')
-  const [phone, setPhone] = useState('')
-  const [error, setError] = useState('')
-  const [focusInput, setFocusInput] = useState('')
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [role, setRole] = useState("patient")
+  const [age, setAge] = useState("")
+  const [gender, setGender] = useState("Male")
+  const [phone, setPhone] = useState("")
+  const [error, setError] = useState("")
+  const [focusInput, setFocusInput] = useState("")
   const navigate = useNavigate()
-
-  const BACKEND_URL = import.meta.env.VITE_API_URL
 
   const handleSubmit = async e => {
     e.preventDefault()
     try {
-      const res = await axios.post(`${BACKEND_URL}/auth/register`, {
-        name,
-        email,
-        password,
-        role,
-        age,
-        gender,
-        phone
-      })
-      if (res.status === 201) navigate('/')
+      const res = await axios.post(
+        `${API_BASE}/auth/register`,
+        { name, email, password, role, age, gender, phone },
+        { withCredentials: true }
+      )
+      if (res.status === 201) navigate("/")
     } catch (err) {
-      setError(err.response?.data?.message || 'Server error')
+      setError(err.response?.data?.message || "Server error")
     }
   }
 
@@ -46,9 +42,9 @@ export default function Register() {
             placeholder="Name"
             value={name}
             onChange={e => setName(e.target.value)}
-            onFocus={() => setFocusInput('name')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'name' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("name")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "name" ? "input-focus" : ""}
             required
           />
           <input
@@ -56,9 +52,9 @@ export default function Register() {
             placeholder="Email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            onFocus={() => setFocusInput('email')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'email' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("email")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "email" ? "input-focus" : ""}
             required
           />
           <input
@@ -66,9 +62,9 @@ export default function Register() {
             placeholder="Password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            onFocus={() => setFocusInput('password')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'password' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("password")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "password" ? "input-focus" : ""}
             required
           />
           <input
@@ -76,9 +72,9 @@ export default function Register() {
             placeholder="Age"
             value={age}
             onChange={e => setAge(e.target.value)}
-            onFocus={() => setFocusInput('age')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'age' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("age")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "age" ? "input-focus" : ""}
             required
           />
           <select
@@ -95,9 +91,9 @@ export default function Register() {
             placeholder="Phone"
             value={phone}
             onChange={e => setPhone(e.target.value)}
-            onFocus={() => setFocusInput('phone')}
-            onBlur={() => setFocusInput('')}
-            className={focusInput === 'phone' ? 'input-focus' : ''}
+            onFocus={() => setFocusInput("phone")}
+            onBlur={() => setFocusInput("")}
+            className={focusInput === "phone" ? "input-focus" : ""}
             required
           />
           <select

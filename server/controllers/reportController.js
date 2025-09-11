@@ -31,7 +31,11 @@ const generateReport = async (req, res) => {
     const doctorEmail = req.user?.email || "Not provided";
 
     const annotatedCount = submission.annotatedImageUrl?.length || 1;
-    const imgMaxWidth = Math.min(220, Math.floor(700 / Math.max(annotatedCount, 1)) );
+    const imgMaxWidth = Math.min(220, Math.floor(700 / Math.max(annotatedCount, 1)));
+
+    // Pre-generate report URL so it shows up even in first report
+    const key = `reports/report-${submissionId}.pdf`;
+    const reportUrl = `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
 
     const html = `
       <html>
@@ -40,12 +44,9 @@ const generateReport = async (req, res) => {
             @page { size: A4; margin: 20px; }
             body { font-family: Arial, sans-serif; margin:0; color:#333; }
             main { position: relative; }
-
             .top-left { position: absolute; left: 0; top: 0; font-size:24px; font-weight:700; color:#0071e3; }
             .top-right { position: absolute; right: 0; top: 0; font-size:12px; color:#555; }
-
             footer { position: fixed; bottom: 0; left:0; right:0; display:flex; justify-content: space-between; padding:0 20px; font-size:12px; color:#555; border-top:1px solid #ccc; }
-
             .report-title { text-align:center; font-size:26px; font-weight:700; color:#0071e3; margin:40px 0 15px 0; }
             .patient-info { text-align:center; font-size:14px; margin-bottom:15px; }
             .patient-info div { margin:4px 0; }
@@ -119,7 +120,7 @@ const generateReport = async (req, res) => {
                 <ul style="list-style:none; padding-left:0; line-height:1.4;">
                   ${(submission.originalImageUrl?.length? submission.originalImageUrl.map((url,i)=>`<li>Original Image ${i+1}: <a href="${url}" target="_blank">${url}</a></li>`).join("") : "<li>No original images.</li>")}
                   ${(submission.annotatedImageUrl?.length? submission.annotatedImageUrl.map((url,i)=>`<li>Annotated Image ${i+1}: <a href="${url}" target="_blank">${url}</a></li>`).join("") : "<li>No annotated images.</li>")}
-                  <li>Report PDF: <a href="${submission.reportUrl}" target="_blank">${submission.reportUrl}</a></li>
+                  <li>Report PDF: <a href="${reportUrl}" target="_blank">${reportUrl}</a></li>
                 </ul>
               </div>
             </div>
@@ -141,23 +142,24 @@ const generateReport = async (req, res) => {
       format: "A4",
       printBackground: true,
       margin: { top: 20, bottom: 60, left: 15, right: 15 },
-      pageRanges: '1',
+      pageRanges: "1",
     });
 
     await browser.close();
 
-    const key = `reports/report-${submissionId}.pdf`;
-    const uploadRes = await s3.upload({
+    // Upload to S3
+    await s3.upload({
       Bucket: process.env.AWS_BUCKET_NAME,
       Key: key,
       Body: pdfBuffer,
       ContentType: "application/pdf",
     }).promise();
 
-    submission.reportUrl = uploadRes.Location;
+    // Save to DB
+    submission.reportUrl = reportUrl;
     await submission.save();
 
-    res.json({ reportUrl: submission.reportUrl });
+    res.json({ reportUrl });
   } catch (err) {
     console.error("Report generation failed:", err);
     res.status(500).json({ message: "Failed to generate report" });

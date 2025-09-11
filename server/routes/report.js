@@ -1,5 +1,4 @@
 const express = require("express")
-const path = require("path")
 const router = express.Router()
 const Submission = require("../models/Submission")
 const { authMiddleware, requireRole } = require("../middleware/auth")
@@ -22,6 +21,7 @@ router.get("/:id/data", authMiddleware, requireRole("admin"), async (req, res) =
         annotatedImageUrl: submission.annotatedImageUrl,
         annotationJson: submission.annotationJson,
         status: submission.status,
+        reportUrl: submission.reportUrl || null, // include S3 URL
       },
     })
   } catch (err) {
@@ -30,12 +30,12 @@ router.get("/:id/data", authMiddleware, requireRole("admin"), async (req, res) =
   }
 })
 
-// Download generated report
+// Download generated report (production-safe)
 router.get("/:id/download", authMiddleware, async (req, res) => {
   try {
     const submission = await Submission.findById(req.params.id)
     if (!submission || !submission.reportUrl) {
-      return res.status(404).send("Report not found")
+      return res.status(404).json({ message: "Report not found" })
     }
 
     // Access control: admin OR owner
@@ -46,11 +46,11 @@ router.get("/:id/download", authMiddleware, async (req, res) => {
       return res.status(403).json({ message: "Forbidden" })
     }
 
-    const filePath = path.resolve(process.cwd(), submission.reportUrl)
-    res.download(filePath)
+    // Production-safe: redirect to S3 URL instead of local path
+    return res.redirect(submission.reportUrl)
   } catch (err) {
     console.error("❌ Error downloading report:", err)
-    res.status(500).send("Error downloading report")
+    res.status(500).json({ message: "Error downloading report" })
   }
 })
 
